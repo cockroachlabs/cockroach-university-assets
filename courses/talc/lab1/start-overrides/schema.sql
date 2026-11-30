@@ -1,6 +1,6 @@
 -- Talc schema: Course 1, Lab 1 starting point.
--- users is done for you. Finish conversations and messages (see the TODOs),
--- then load the file with:  cockroach sql ... -d talc -f schema.sql
+-- users is done for you. Write conversations and messages the same way,
+-- then load this file in the SQL Shell with:  \i /root/talc/schema.sql
 
 -- One row per person who uses the app.
 CREATE TABLE IF NOT EXISTS users (
@@ -10,24 +10,22 @@ CREATE TABLE IF NOT EXISTS users (
     created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- TODO: conversations, one row per chat thread.
---   id          UUID primary key with a random default (not a sequence: why?)
---   user_id     UUID, required, references users(id), delete with the user
---   title       STRING, required, default 'New conversation'
---   model       STRING, required, default 'talc-stub'
---   created_at  TIMESTAMPTZ, required, default now()
---   updated_at  TIMESTAMPTZ, required, default now()
---   An index named conversations_user_recent_idx that serves:
---     SELECT ... WHERE user_id = $1 ORDER BY updated_at DESC LIMIT 50
+-- TODO 1: CREATE TABLE IF NOT EXISTS conversations (one row per chat thread)
+--   id          UUID primary key, DEFAULT gen_random_uuid()  (like users.id)
+--   user_id     UUID NOT NULL, REFERENCES users (id) ON DELETE CASCADE
+--   title       STRING NOT NULL, DEFAULT 'New conversation'
+--   model       STRING NOT NULL, DEFAULT 'talc-stub'
+--   created_at  TIMESTAMPTZ NOT NULL, DEFAULT now()
+--   updated_at  TIMESTAMPTZ NOT NULL, DEFAULT now()
+--   Last line inside the parentheses:
+--     INDEX conversations_user_recent_idx (...)  -- a user's conversations, newest first
 
 
--- TODO: messages, one row per chat turn.
---   id               UUID primary key with a random default
---   conversation_id  UUID, required, references conversations(id), delete with the conversation
---   role             STRING, required, one of 'user', 'assistant', 'system', 'tool'
---   content          JSONB, required
---   created_at       TIMESTAMPTZ, required, default clock_timestamp()
---                    (not now(): now() is the transaction timestamp, so two messages
---                    written in one transaction would get the same time)
---   An index named messages_conversation_idx that serves:
---     SELECT ... WHERE conversation_id = $1 ORDER BY created_at, id
+-- TODO 2: CREATE TABLE IF NOT EXISTS messages (one row per chat turn)
+--   id               UUID primary key, DEFAULT gen_random_uuid()
+--   conversation_id  UUID NOT NULL, REFERENCES conversations (id) ON DELETE CASCADE
+--   role             STRING NOT NULL, CHECK (role IN ('user', 'assistant', 'system', 'tool'))
+--   content          JSONB NOT NULL
+--   created_at       TIMESTAMPTZ NOT NULL, DEFAULT clock_timestamp()
+--   Last line inside the parentheses:
+--     INDEX messages_conversation_idx (...)  -- a conversation's messages in order, oldest first
